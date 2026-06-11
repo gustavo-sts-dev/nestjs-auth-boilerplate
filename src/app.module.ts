@@ -3,6 +3,9 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { $env } from './configs/env.config';
+import { UserModule } from './modules/user/user.module';
+import { User } from './modules/user/user.entity';
+import { AuthModule } from './modules/auth/auth.module';
 
 const defaultOptions: TypeOrmModuleOptions = {
   type: 'postgres',
@@ -19,8 +22,10 @@ const defaultOptions: TypeOrmModuleOptions = {
   imports: [
     TypeOrmModule.forRoot({
       ...defaultOptions,
-      entities: [],
+      entities: [User],
     }),
+    UserModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],
