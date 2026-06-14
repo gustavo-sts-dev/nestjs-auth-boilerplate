@@ -5,7 +5,7 @@ const userSchema = z.object({
   id: z.string(),
   username: z.string(),
   email: z.email(),
-  password: z.string(),
+  password: z.string().min(12),
 });
 
 const createUserSchema = userSchema.pick({

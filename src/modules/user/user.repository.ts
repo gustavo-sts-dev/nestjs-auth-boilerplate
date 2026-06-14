@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { FindOptionsWhere, Repository } from 'typeorm';
 import { User } from './user.entity';
 import { CreateUser } from '../../shared/dtos/user.dto';
 
@@ -13,6 +13,10 @@ export class UserRepository {
 
   create(createUserData: CreateUser): Promise<User> {
     return this.usersRepository.save(createUserData);
+  }
+
+  findOne(filter: FindOptionsWhere<User>): Promise<User | null> {
+    return this.usersRepository.findOneBy(filter);
   }
 
   findById(id: number): Promise<User | null> {
