@@ -19,7 +19,7 @@ export class UserRepository {
     return this.usersRepository.findOneBy(filter);
   }
 
-  findById(id: number): Promise<User | null> {
+  findById(id: string): Promise<User | null> {
     return this.usersRepository.findOneBy({ id });
   }
 

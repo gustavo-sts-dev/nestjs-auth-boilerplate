@@ -5,10 +5,14 @@ import { $env } from '@/configs/env.config';
 import { JWTPayload, SignJWT } from 'jose';
 import { randomUUID } from 'node:crypto';
 import { hash, verify } from 'argon2';
+import { TokenRepository } from './repositories/token.repository';
 
 @Injectable()
 export class AuthService {
-  constructor(private userRepository: UserRepository) {}
+  constructor(
+    private userRepository: UserRepository,
+    private tokenRepository: TokenRepository,
+  ) {}
 
   async generateToken(type: 'access' | 'refresh', payload: JWTPayload) {
     const EXPIRES_AT =
@@ -89,5 +93,15 @@ export class AuthService {
         refreshToken,
       },
     };
+  }
+
+  async logout(tokenJti: string) {
+    const expirationDate = new Date();
+    expirationDate.setDate(expirationDate.getDate() + 7);
+
+    return this.tokenRepository.create({
+      jti: tokenJti,
+      expiresAt: expirationDate,
+    });
   }
 }
