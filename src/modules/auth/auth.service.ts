@@ -6,6 +6,9 @@ import { JWTPayload, SignJWT } from 'jose';
 import { randomUUID } from 'node:crypto';
 import { hash, verify } from 'argon2';
 import { TokenRepository } from './repositories/token.repository';
+import { User } from '../user/user.entity';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { LessThan } from 'typeorm';
 
 @Injectable()
 export class AuthService {
@@ -35,6 +38,12 @@ export class AuthService {
     return token;
   }
 
+  serializeUser(user: Partial<User>) {
+    const { password, id, ...spreadUser } = user;
+
+    return spreadUser;
+  }
+
   async signup(createUserData: CreateUser) {
     const { password: rawPassword, ...readyCreateUserData } = createUserData;
 
@@ -56,10 +65,8 @@ export class AuthService {
       this.generateToken('refresh', { id: user.id }),
     ]);
 
-    const { password, id, ...spreadUser } = user;
-
     return {
-      user: spreadUser,
+      user: this.serializeUser(user),
       tokens: {
         accessToken,
         refreshToken,
@@ -74,9 +81,10 @@ export class AuthService {
 
     if (!user) throw new UnauthorizedException('Credenciais inválidas.');
 
-    const { password, id, ...spreadUser } = user;
-
-    const isCorrectPassword = await verify(password, loginUserData.password);
+    const isCorrectPassword = await verify(
+      user.password,
+      loginUserData.password,
+    );
 
     if (!isCorrectPassword)
       throw new UnauthorizedException('Credenciais inválidas.');
@@ -87,7 +95,7 @@ export class AuthService {
     ]);
 
     return {
-      user: spreadUser,
+      user: this.serializeUser(user),
       tokens: {
         accessToken,
         refreshToken,
@@ -103,5 +111,41 @@ export class AuthService {
       jti: tokenJti,
       expiresAt: expirationDate,
     });
+  }
+
+  async refreshToken(userId: string, tokenJti: string) {
+    const user = await this.userRepository.findById(userId);
+
+    if (!user) throw new UnauthorizedException('Não autenticado.');
+
+    await this.logout(tokenJti);
+
+    const [accessToken, refreshToken] = await Promise.all([
+      this.generateToken('access', { id: user.id }),
+      this.generateToken('refresh', { id: user.id }),
+    ]);
+
+    return {
+      user: this.serializeUser(user),
+      tokens: {
+        accessToken,
+        refreshToken,
+      },
+    };
+  }
+
+  @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
+  async limparTokensExpirados() {
+    const today = new Date();
+
+    const result = await this.tokenRepository.remove({
+      expiresAt: LessThan(today),
+    });
+
+    if (result.affected! > 0) {
+      console.log(
+        `${result.affected} tokens expirados foram removidos do banco.`,
+      );
+    }
   }
 }

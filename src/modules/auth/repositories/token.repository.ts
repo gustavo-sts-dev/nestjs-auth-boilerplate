@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, Repository } from 'typeorm';
+import { FindOptionsWhere, Repository, DeleteResult } from 'typeorm';
 import { BlockedToken } from '../entities/token.entity';
 
 @Injectable()
@@ -27,7 +27,7 @@ export class TokenRepository {
     return this.tokenRepository.findOneBy({ id });
   }
 
-  async remove(id: number): Promise<void> {
-    await this.tokenRepository.delete(id);
+  async remove(filter: FindOptionsWhere<BlockedToken>): Promise<DeleteResult> {
+    return await this.tokenRepository.delete(filter);
   }
 }

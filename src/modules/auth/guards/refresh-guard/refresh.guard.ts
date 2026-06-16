@@ -11,7 +11,14 @@ import { TokenRepository } from '../../repositories/token.repository';
 
 @Injectable()
 export class RefreshGuard implements CanActivate {
+  JWT_SECRET!: Uint8Array;
+
   constructor(private tokenRepository: TokenRepository) {}
+
+  OnModuleInit() {
+    this.JWT_SECRET = new TextEncoder().encode($env.JWT_REFRESH_SECRET);
+  }
+
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<FastifyRequest>();
 
@@ -23,15 +30,11 @@ export class RefreshGuard implements CanActivate {
 
     if (!value || !valid) throw new UnauthorizedException('Token inválido.');
 
-    const refreshToken = await jwtVerify(
-      value,
-      new TextEncoder().encode($env.JWT_REFRESH_SECRET),
-      {
-        algorithms: ['HS256'],
-        issuer: $env.API_URL,
-        audience: $env.ORIGIN,
-      },
-    );
+    const refreshToken = await jwtVerify(value, this.JWT_SECRET, {
+      algorithms: ['HS256'],
+      issuer: $env.API_URL,
+      audience: $env.ORIGIN,
+    });
 
     if (!refreshToken.payload)
       throw new UnauthorizedException('Token inválido.');
@@ -43,7 +46,7 @@ export class RefreshGuard implements CanActivate {
     if (token) throw new UnauthorizedException('Token inválido.');
 
     request.user = {
-      id: refreshToken.payload as unknown as string,
+      id: refreshToken.payload.id as string,
       tokenJti: refreshToken.payload.jti,
     };
 

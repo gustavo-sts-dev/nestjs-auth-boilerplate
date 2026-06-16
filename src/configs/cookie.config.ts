@@ -10,7 +10,7 @@ export const cookieConfig = (
     secure: IS_PRODUCTION,
     sameSite: IS_PRODUCTION ? 'strict' : 'none',
     signed: true,
-    path: type === 'access' ? '/' : '/auth/refresh',
+    path: type === 'access' ? '/' : '/auth',
     maxAge: type === 'access' ? 3600 : 604800,
   };
 };

@@ -10,6 +10,7 @@ import { fastifyHelmet } from '@fastify/helmet';
 import { fastifyCsrfProtection } from '@fastify/csrf-protection';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { $env } from './configs/env.config';
+import { TransformInterceptor } from './shared/interceptors/transform.interceptor';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -33,6 +34,8 @@ async function bootstrap() {
       signed: true,
     },
   });
+
+  app.useGlobalInterceptors(new TransformInterceptor());
 
   const config = new DocumentBuilder()
     .setTitle('Auth API Docs')
